@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Product Inventory - OOP Demo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Custom styles for specific elements */
+    .avatar {
+      background: linear-gradient(135deg, #06b6d4, #10b981);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    }
+    .small-btn.primary {
+      background: linear-gradient(90deg, #e0f2fe, #f0fdf4);
+      color: #1e293b;
+    }
+    .btn {
+      background: linear-gradient(90deg, #e0f2fe, #f0fdf4);
+      color: #1e293b;
+    }
+    h1 {
+      text-shadow: 0 6px 20px rgba(0, 212, 255, 0.06);
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-b from-sky-50 to-sky-100 text-slate-800 min-h-screen flex items-start justify-center p-2.5 px-1.25 md:p-5 md:px-2.5 lg:p-10">
+  <div class="w-full max-w-7xl">
+    <header class="text-center mb-6">
+      <h1 class="m-0 text-2xl md:text-3xl lg:text-4xl tracking-wide text-cyan-500">Product Inventory — OOP Demo</h1>
+      <p class="text-slate-500 mt-2 mb-5">Base class <code>Product</code> and subclasses <code>ElectronicProduct</code>, <code>GroceryProduct</code>. Add new products with the form.</p>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6 items-start">
+      <!-- LEFT: product list -->
+      <section class="bg-white rounded-xl p-2 md:p-3 lg:p-4 border border-gray-200 shadow-lg">
+        <h3 class="mt-0 mb-3 text-cyan-500">Inventory</h3>
+        <div id="products" class="flex flex-col gap-2.5 max-h-[40vh] md:max-h-[50vh] lg:max-h-[640px] overflow-auto pr-1.5" aria-live="polite">
+          <!-- product rows will be injected here -->
+        </div>
+
+        <div class="mt-3.5 flex gap-2.5 items-center">
+          <button id="logConsole" class="px-2.5 py-2 rounded-lg border border-gray-200 bg-white text-slate-500 cursor-pointer">Log all to console</button>
+          <button id="clearAll" class="px-2.5 py-2 rounded-lg border border-gray-200 bg-white text-slate-500 cursor-pointer">Clear</button>
+          <div class="flex-1"></div>
+          <div class="text-slate-500 text-xs md:text-sm">Total: <span id="count">0</span></div>
+        </div>
+
+        <div class="mt-3.5 bg-white border border-gray-200 p-3 rounded-lg text-slate-500 font-mono text-sm max-h-[25vh] md:max-h-[30vh] lg:max-h-[220px] overflow-auto" id="outputBox" aria-live="polite">
+          <!-- textual outputs will appear here -->
+        </div>
+      </section>
+
+      <!-- RIGHT: form to add product -->
+      <aside class="bg-white rounded-xl p-2 md:p-3 lg:p-4 border border-gray-200 shadow-lg order-first lg:order-last mb-3 lg:mb-0">
+        <h3 class="mt-0 mb-3">Add Product</h3>
+        <form id="productForm">
+          <div class="flex flex-col gap-2 mb-3">
+            <label for="name" class="text-sm text-slate-500">Name</label>
+            <input id="name" type="text" class="bg-white border border-gray-200 p-2.5 md:p-2.5 lg:p-2.5 rounded-lg text-inherit" required placeholder="e.g. Notebook" />
+          </div>
+
+          <div class="flex flex-col gap-2 mb-3">
+            <label for="price" class="text-sm text-slate-500">Price (numeric)</label>
+            <input id="price" type="number" min="0" step="0.01" class="bg-white border border-gray-200 p-2.5 md:p-2.5 lg:p-2.5 rounded-lg text-inherit" required placeholder="e.g. 5" />
+          </div>
+
+          <div class="flex flex-col gap-2 mb-3">
+            <label for="category" class="text-sm text-slate-500">Category</label>
+            <input id="category" type="text" class="bg-white border border-gray-200 p-2.5 md:p-2.5 lg:p-2.5 rounded-lg text-inherit" required placeholder="e.g. Stationery" />
+          </div>
+
+          <div class="flex flex-col gap-2 mb-3">
+            <label for="type" class="text-sm text-slate-500">Product Type</label>
+            <select id="type" class="bg-white border border-gray-200 p-2.5 md:p-2.5 lg:p-2.5 rounded-lg text-inherit">
+              <option value="generic">Generic Product</option>
+              <option value="electronic">Electronic Product</option>
+              <option value="grocery">Grocery Product</option>
+            </select>
+          </div>
+
+          <div id="extraFields">
+            <!-- warranty or expiry inputs inserted here conditionally -->
+          </div>
+
+          <div class="flex gap-2 items-center mt-2">
+            <button type="submit" class="inline-block px-3.5 py-2.5 rounded-lg border-0 font-bold cursor-pointer">Add Product</button>
+            <button type="button" id="addExample" class="px-2.5 py-2 rounded-lg border border-gray-200 bg-white text-slate-500 cursor-pointer">Add Examples</button>
+          </div>
+        </form>
+
+        <div class="mt-4 text-slate-500 text-sm">
+          Note: Products are stored only in memory (page session). Open console to see getDetails() results.
+        </div>
+      </aside>
+    </div>
+
+    <footer class="mt-4.5 text-slate-500 text-center text-sm">Tip: click "Log all to console" to see the same strings in developer console.</footer>
+  </div>
+
+  <script>
+    // ===== JavaScript OOP classes (same as requested) =====
+    class Product {
+      constructor(name, price, category) {
+        this.name = name;
+        this.price = price;
+        this.category = category;
+      }
+
+      getDetails() {
+        return `Product: ${this.name}, Category: ${this.category}, Price: $${this.price}`;
+      }
+    }
+
+    class ElectronicProduct extends Product {
+      constructor(name, price, category, warranty) {
+        super(name, price, category);
+        this.warranty = warranty;
+      }
+
+      getDetails() {
+        return `${super.getDetails()}, Warranty: ${this.warranty}`;
+      }
+    }
+
+    class GroceryProduct extends Product {
+      constructor(name, price, category, expiryDate) {
+        super(name, price, category);
+        this.expiryDate = expiryDate;
+      }
+
+      getDetails() {
+        return `${super.getDetails()}, Expiry Date: ${this.expiryDate}`;
+      }
+    }
+
+    // ===== App state and DOM refs =====
+    const productsEl = document.getElementById('products');
+    const countEl = document.getElementById('count');
+    const outputBox = document.getElementById('outputBox');
+
+    const form = document.getElementById('productForm');
+    const typeSelect = document.getElementById('type');
+    const extraFields = document.getElementById('extraFields');
+
+    const logConsoleBtn = document.getElementById('logConsole');
+    const clearAllBtn = document.getElementById('clearAll');
+    const addExampleBtn = document.getElementById('addExample');
+
+    let productList = [];
+
+    // helper to render product list
+    function renderProducts() {
+      productsEl.innerHTML = '';
+      outputBox.innerHTML = '';
+      productList.forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex justify-between gap-3 items-center bg-white border border-gray-200 rounded-lg p-3 shadow-sm';
+        const left = document.createElement('div');
+        left.className = 'flex gap-3 items-center';
+        const avatar = document.createElement('div');
+        avatar.className = 'avatar w-11 h-11 rounded-full grid place-items-center font-bold text-black';
+        avatar.textContent = p.name.slice(0,2).toUpperCase();
+        const meta = document.createElement('div');
+        meta.className = 'flex flex-col';
+        const title = document.createElement('div');
+        title.className = 'font-semibold';
+        title.textContent = p.name;
+        const sub = document.createElement('div');
+        sub.className = 'text-sm text-slate-500';
+        sub.textContent = `${p.category} • $${p.price}`;
+
+        meta.appendChild(title);
+        meta.appendChild(sub);
+        left.appendChild(avatar);
+        left.appendChild(meta);
+
+        const right = document.createElement('div');
+        right.className = 'flex gap-2 items-center';
+
+        const viewBtn = document.createElement('button');
+        viewBtn.className = 'px-2.5 py-2 rounded-lg border border-gray-200 bg-gradient-to-r from-sky-100 to-green-100 text-slate-700 cursor-pointer';
+        viewBtn.textContent = 'View';
+        viewBtn.onclick = () => {
+          appendOutput(p.getDetails());
+        };
+
+        const removeBtn = document.createElement('button');
+        removeBtn.className = 'px-2.5 py-2 rounded-lg border border-gray-200 bg-gradient-to-r from-sky-100 to-green-100 text-slate-700 cursor-pointer';
+        removeBtn.textContent = 'Remove';
+        removeBtn.onclick = () => {
+          productList.splice(idx,1);
+          renderProducts();
+        };
+
+        right.appendChild(viewBtn);
+        right.appendChild(removeBtn);
+
+        row.appendChild(left);
+        row.appendChild(right);
+
+        // if it's a subclass, show extra info under row
+        if (p instanceof ElectronicProduct) {
+          const extra = document.createElement('div');
+          extra.className = 'mt-1.5 text-sm text-slate-500';
+          extra.textContent = `Warranty: ${p.warranty}`;
+          row.appendChild(extra);
+        } else if (p instanceof GroceryProduct) {
+          const extra = document.createElement('div');
+          extra.className = 'mt-1.5 text-sm text-slate-500';
+          extra.textContent = `Expiry: ${p.expiryDate}`;
+          row.appendChild(extra);
+        }
+
+        productsEl.appendChild(row);
+
+        // also append default textual output (first time)
+        appendOutput(p.getDetails());
+      });
+
+      countEl.textContent = productList.length;
+    }
+
+    function appendOutput(text) {
+      const line = document.createElement('div');
+      line.textContent = text;
+      outputBox.appendChild(line);
+      // keep scroll to bottom
+      outputBox.scrollTop = outputBox.scrollHeight;
+    }
+
+    // form dynamic fields
+    function renderExtraFields() {
+      extraFields.innerHTML = '';
+      const type = typeSelect.value;
+      if (type === 'electronic') {
+        const row = document.createElement('div');
+        row.className = 'flex flex-col gap-2 mb-3';
+        const label = document.createElement('label');
+        label.className = 'text-sm text-slate-500';
+        label.textContent = 'Warranty (e.g. 1 year)';
+        const input = document.createElement('input');
+        input.className = 'bg-white border border-gray-200 p-2.5 rounded-lg text-inherit';
+        input.type = 'text';
+        input.id = 'warranty';
+        input.placeholder = 'e.g. 1 year';
+        row.appendChild(label);
+        row.appendChild(input);
+        extraFields.appendChild(row);
+      } else if (type === 'grocery') {
+        const row = document.createElement('div');
+        row.className = 'flex flex-col gap-2 mb-3';
+        const label = document.createElement('label');
+        label.className = 'text-sm text-slate-500';
+        label.textContent = 'Expiry Date';
+        const input = document.createElement('input');
+        input.className = 'bg-white border border-gray-200 p-2.5 rounded-lg text-inherit';
+        input.type = 'date';
+        input.id = 'expiryDate';
+        row.appendChild(label);
+        row.appendChild(input);
+        extraFields.appendChild(row);
+      }
+    }
+
+    typeSelect.addEventListener('change', renderExtraFields);
+    renderExtraFields(); // initial
+
+    // handle form submit
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const priceRaw = document.getElementById('price').value;
+      const price = Number(priceRaw);
+      const category = document.getElementById('category').value.trim();
+      const type = typeSelect.value;
+
+      if (!name || isNaN(price) || !category) {
+        alert('Please fill name, price and category correctly.');
+        return;
+      }
+
+      let product;
+      if (type === 'electronic') {
+        const warranty = document.getElementById('warranty')?.value?.trim() || 'N/A';
+        product = new ElectronicProduct(name, price, category, warranty);
+      } else if (type === 'grocery') {
+        const expiryDate = document.getElementById('expiryDate')?.value || 'N/A';
+        product = new GroceryProduct(name, price, category, expiryDate);
+      } else {
+        product = new Product(name, price, category);
+      }
+
+      productList.push(product);
+      renderProducts();
+
+      // also log to console exactly like task spec
+      console.log(product.getDetails());
+
+      // clear form
+      form.reset();
+      renderExtraFields();
+    });
+
+    // log all to console
+    logConsoleBtn.addEventListener('click', () => {
+      console.group('Product Inventory Log');
+      productList.forEach(p => console.log(p.getDetails()));
+      console.groupEnd();
+      alert('Logged all products to the console (open developer console).');
+    });
+
+    // clear all
+    clearAllBtn.addEventListener('click', () => {
+      if (!confirm('Clear all products from the list?')) return;
+      productList = [];
+      renderProducts();
+    });
+
+    // add example products
+    addExampleBtn.addEventListener('click', () => {
+      productList.push(new Product('Notebook', 5, 'Stationery'));
+      productList.push(new ElectronicProduct('Laptop', 1200, 'Electronics', '1 year'));
+      productList.push(new GroceryProduct('Milk', 2, 'Grocery', '2025-12-31'));
+      renderProducts();
+    });
+
+    // initial sample
+    (function seed() {
+      productList.push(new Product('Pen', 1.5, 'Stationery'));
+      productList.push(new ElectronicProduct('Phone', 799, 'Electronics', '2 years'));
+      productList.push(new GroceryProduct('Rice (1kg)', 3.99, 'Grocery', '2026-06-30'));
+      renderProducts();
+    })();
+  </script>
+</body>
+</html>
